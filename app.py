@@ -1,3 +1,5 @@
+"""Interface Streamlit do assistente documental."""
+
 import logging
 import os
 import subprocess
@@ -7,7 +9,7 @@ from time import perf_counter
 import streamlit as st
 from streamlit.runtime import exists
 
-# Ao executar pela IDE, inicie o servidor antes de acessar a sessão.
+# Permite executar app.py pelo botão Run da IDE e ainda iniciar o Streamlit.
 if __name__ == "__main__" and not exists():
     raise SystemExit(subprocess.call([
         sys.executable, "-m", "streamlit", "run", os.path.abspath(__file__),
@@ -21,6 +23,7 @@ st.set_page_config(page_title="Agricopel | Assistente")
 
 @st.cache_resource(show_spinner="Inicializando o assistente…")
 def prepare():
+    """Carrega embeddings e sincroniza o índice uma vez por servidor."""
     from src.embeddings import Encoder
     from src.vectorstore import fingerprint, sync
 
@@ -31,12 +34,14 @@ def prepare():
 
 @st.cache_resource(show_spinner=False)
 def assistant(code_version, resource_id):
+    """Cria o fluxo RAG e usa argumentos de versão para invalidar o cache."""
     from src.rag import build_assistant
 
     return build_assistant(*prepare())
 
 
 def display(turn):
+    """Renderiza uma interação completa, incluindo fontes e diagnóstico."""
     question, answer, sources, hits, query, elapsed = turn
     with st.chat_message("user"):
         st.write(question)
@@ -56,6 +61,7 @@ def display(turn):
                 st.write(hit["text"])
 
 
+# Cada sessão do navegador possui seu próprio histórico.
 history = st.session_state.setdefault("chat_history", [])
 if history and st.sidebar.button("Limpar conversa"):
     history.clear()
@@ -64,6 +70,7 @@ if not os.getenv("OPENAI_API_KEY", "").strip():
     st.stop()
 
 try:
+    # Falhas de inicialização aparecem na interface e ficam registradas no log.
     resources = prepare()
     from src import prompts, rag, retriever
     version = tuple(os.stat(m.__file__).st_mtime_ns for m in (prompts, rag, retriever))
@@ -93,6 +100,7 @@ if question and question.strip():
             from src.rag import conversation_state
 
             start = perf_counter()
+            # Prepara somente o contexto recente necessário para a nova pergunta.
             previous = conversation_state(history)
             result = ask(question.strip(), previous)
     except Exception:
