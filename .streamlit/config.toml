@@ -1,0 +1,9 @@
+[server]
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false
+
+[logger]
+hideWelcomeMessage = true
+level = "warning"
