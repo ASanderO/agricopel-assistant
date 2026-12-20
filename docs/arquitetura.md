@@ -30,6 +30,8 @@ O [leitor de PDFs](../src/ingestion.py) usa **PyMuPDF** para extrair o texto pá
 
 O divisor de texto do **LangChain** separa seções longas em fragmentos, também chamados de *chunks*. Cada parte tem até 850 caracteres de corpo, com até 100 de sobreposição dentro do mesmo bloco. A sobreposição ajuda quando uma condição aparece logo depois da regra. O título e a seção são acrescentados depois do corte. O nome do arquivo e a página acompanham cada trecho como metadados.
 
+O parâmetro `chunk_overlap=100` repete aproximadamente 100 caracteres entre dois chunks consecutivos. No projeto, isso evita que uma regra e sua exceção sejam separadas pelo corte. A repetição ocorre antes dos embeddings e aumenta a chance de a busca recuperar um fragmento com contexto suficiente.
+
 O [modelo de busca](../src/embeddings.py) usa **Sentence Transformers** com `intfloat/multilingual-e5-small`. Ele representa cada trecho por uma lista de 384 números, chamada *embedding*. Textos com sentidos próximos tendem a ocupar posições próximas nesse espaço. O modelo é multilíngue e roda na CPU, o que permite processar os PDFs localmente sem uma chamada externa por fragmento.
 
 O [ChromaDB](../src/vectorstore.py) guarda os textos, os vetores e os metadados em disco. O código calcula uma assinatura SHA-256 do conteúdo de cada PDF. O nome do arquivo, a assinatura e o modelo de busca identificam a versão indexada. Ao iniciar, o programa reaproveita versões conhecidas e remove registros obsoletos durante a sincronização. Se mudar a forma de dividir os textos, é preciso também trocar a versão da coleção para refazer o índice.
