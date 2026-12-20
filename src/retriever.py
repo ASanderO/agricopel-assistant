@@ -12,7 +12,11 @@ def phrases(text):
 
 
 def retrieve(question, encoder, collection, documents=None):
-    """Busca chunks próximos e retorna no máximo TOP_K resultados."""
+    """Busca chunks próximos e retorna no máximo TOP_K resultados.
+
+    documents restringe a consulta aos arquivos do contexto anterior quando
+    a pergunta é uma continuação da conversa.
+    """
     terms = phrases(question)
     # Se a pergunta for uma continuação, documents contém os PDFs da resposta
     # anterior. O filtro where impede que a nova busca misture outro assunto.

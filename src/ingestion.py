@@ -12,7 +12,10 @@ splitter = RecursiveCharacterTextSplitter(
 
 
 def chunks(path):
-    """Gera pares de texto e metadados para cada fragmento de um PDF."""
+    """Gera pares de texto e metadados para cada fragmento de um PDF.
+
+    O texto será vetorizado. Os metadados guardam arquivo e página para a fonte.
+    """
     section = ""
     # O context manager fecha o PDF mesmo quando ocorre um erro.
     with pymupdf.open(path) as pdf:

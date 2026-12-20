@@ -23,7 +23,10 @@ st.set_page_config(page_title="Agricopel | Assistente")
 
 @st.cache_resource(show_spinner="Inicializando o assistente…")
 def prepare():
-    """Carrega o modelo E5 e deixa a coleção ChromaDB pronta para consultas."""
+    """Carrega o modelo E5 e deixa a coleção ChromaDB pronta para consultas.
+
+    O cache evita recarregar o modelo e reabrir o índice a cada pergunta.
+    """
     from src.embeddings import Encoder
     from src.vectorstore import fingerprint, sync
 
@@ -46,7 +49,7 @@ def assistant(code_version, resource_id):
 
 
 def display(turn):
-    """Renderiza uma interação completa, incluindo fontes e diagnóstico."""
+    """Renderiza pergunta, resposta, fontes e detalhes da recuperação."""
     question, answer, sources, hits, query, elapsed = turn
     with st.chat_message("user"):
         st.write(question)

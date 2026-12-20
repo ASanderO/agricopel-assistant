@@ -13,7 +13,11 @@ from .retriever import retrieve
 
 
 def conversation_state(history):
-    """Mantém até três turnos consecutivos com fontes em comum."""
+    """Monta a memória recente enviada ao interpretador de contexto.
+
+    O histórico visual pode ser maior, mas turnos antigos não devem misturar
+    assuntos na interpretação da pergunta atual.
+    """
     recent = []
     shared = None
     # O histórico completo continua na interface para o usuário visualizar.
@@ -48,7 +52,7 @@ class Intent(BaseModel):
 
 
 def build_assistant(encoder, collection):
-    """Cria o cliente LLM e os dois fluxos estruturados do LangChain."""
+    """Cria os fluxos LangChain para interpretar contexto e gerar resposta."""
     llm = ChatOpenAI(model=MODEL, temperature=0, timeout=40, max_retries=1)
     return partial(
         ask, encoder=encoder, collection=collection,
@@ -58,7 +62,10 @@ def build_assistant(encoder, collection):
 
 
 def resolve_query(question, previous, resolver):
-    """Decide se a pergunta segue sozinha ou precisa de contexto anterior."""
+    """Decide se a pergunta segue sozinha ou precisa de contexto anterior.
+
+    Retorna a consulta pronta para busca e, quando aplicável, o turno âncora.
+    """
     if not previous:
         return question, None
 
@@ -85,7 +92,7 @@ def resolve_query(question, previous, resolver):
 
 
 def ask(question, previous=None, *, encoder, collection, resolver, chain):
-    """Executa uma consulta RAG e devolve resposta, fontes, hits e consulta."""
+    """Executa interpretação, recuperação, geração e validação da consulta."""
     query, anchor = resolve_query(question, previous, resolver)
     if not query:
         return "Pode reformular a pergunta indicando o assunto?", [], [], None
