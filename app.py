@@ -23,7 +23,7 @@ st.set_page_config(page_title="Agricopel | Assistente")
 
 @st.cache_resource(show_spinner="Inicializando o assistente…")
 def prepare():
-    """Carrega embeddings e sincroniza o índice uma vez por servidor."""
+    """Carrega o modelo E5 e deixa a coleção ChromaDB pronta para consultas."""
     from src.embeddings import Encoder
     from src.vectorstore import fingerprint, sync
 
@@ -34,7 +34,12 @@ def prepare():
 
 @st.cache_resource(show_spinner=False)
 def assistant(code_version, resource_id):
-    """Cria o fluxo RAG e usa argumentos de versão para invalidar o cache."""
+    """Cria os prompts e o cliente OpenAI usados pelo fluxo RAG.
+
+    code_version contém horários dos módulos. resource_id identifica os recursos
+    carregados. Esses argumentos fazem o cache ser recriado quando o código ou
+    o índice muda.
+    """
     from src.rag import build_assistant
 
     return build_assistant(*prepare())

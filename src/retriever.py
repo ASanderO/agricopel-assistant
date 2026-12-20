@@ -14,14 +14,16 @@ def phrases(text):
 def retrieve(question, encoder, collection, documents=None):
     """Busca chunks próximos e retorna no máximo TOP_K resultados."""
     terms = phrases(question)
-    # O filtro restringe uma continuação aos documentos do contexto ativo.
+    # Se a pergunta for uma continuação, documents contém os PDFs da resposta
+    # anterior. O filtro where impede que a nova busca misture outro assunto.
     result = collection.query(
         where={"source": {"$in": documents}} if documents else None,
         query_embeddings=encoder.encode([question], query=True),
         n_results=min(TOP_K * 4 if terms else TOP_K, collection.count()),
         include=["documents", "metadatas", "distances"],
     )
-    # Organiza o retorno em um formato simples para o RAG e para a interface.
+    # Cada hit reúne o texto recuperado, o nome do PDF, a página e um score.
+    # Esse formato é consumido pelo rag.py e também pela interface Streamlit.
     hits = [
         {**meta, "text": text, "score": 1 - distance}
         for text, meta, distance in zip(
@@ -30,8 +32,9 @@ def retrieve(question, encoder, collection, documents=None):
     ]
     # Reserva duas posições para expressões específicas sem perder os melhores
     # resultados semânticos. Mantém a similaridade original para exibição.
-    # Traz até dois resultados com correspondência lexical para complementar
-    # a similaridade semântica.
+    # A busca vetorial encontra textos pelo significado. Esta etapa dá prioridade
+    # a até dois chunks que repetem pares de palavras da pergunta, como
+    # "comprovante fiscal", para não perder uma regra com termo específico.
     matches = sorted(
         (hit for hit in hits if terms & phrases(hit["text"])),
         key=lambda hit: len(terms & phrases(hit["text"])),

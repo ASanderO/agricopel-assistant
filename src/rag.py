@@ -16,8 +16,9 @@ def conversation_state(history):
     """Mantém até três turnos consecutivos com fontes em comum."""
     recent = []
     shared = None
-    # O histórico completo continua na interface. Apenas o contexto recente
-    # necessário para interpretar referências é enviado ao modelo.
+    # O histórico completo continua na interface para o usuário visualizar.
+    # Aqui selecionamos até três turnos recentes para que o LLM entenda uma
+    # frase como "qual é o prazo?" depois de uma pergunta sobre férias.
     for _, answer, sources, hits, query, _ in reversed(history):
         if query is None:
             continue
@@ -61,7 +62,9 @@ def resolve_query(question, previous, resolver):
     if not previous:
         return question, None
 
-    # O modelo recebe somente o recorte recente, não a conversa inteira.
+    # O prompt CONTEXT_PROMPT recebe o recorte recente e a pergunta atual.
+    # O LLM devolve se a mensagem é independente ou se precisa do turno anterior
+    # para virar uma pergunta completa antes da busca no ChromaDB.
     intent = resolver.invoke({
         "conversation": json.dumps(
             {"contexto_ativo": previous[-1], "apoio": previous[:-1], "atual": question}, ensure_ascii=False
@@ -88,12 +91,15 @@ def ask(question, previous=None, *, encoder, collection, resolver, chain):
         return "Pode reformular a pergunta indicando o assunto?", [], [], None
 
     documents = anchor["documentos"] if anchor else []
-    # Recuperação ocorre antes da chamada de geração para fundamentar a resposta.
+    # A busca transforma a pergunta em embedding e consulta o ChromaDB. Os
+    # chunks retornados abaixo são o contexto documental que o LLM poderá usar.
     hits = retrieve(query, encoder, collection, documents)
     if not hits:
         return "Não encontrei trechos para essa consulta.", [], [], query
     context = {i: hit["text"] for i, hit in enumerate(hits, 1)}
-    # O modelo recebe os trechos numerados para poder indicar as fontes usadas.
+    # Os chunks são numerados no dicionário context. O prompt pede ao LLM para
+    # responder usando esses textos e devolver, em fontes, os números dos
+    # chunks que sustentam a resposta.
     result = chain.invoke({
         "original": question,
         "question": query,
@@ -102,7 +108,9 @@ def ask(question, previous=None, *, encoder, collection, resolver, chain):
     })
 
     # Os IDs apontam apenas para trechos recuperados nesta consulta.
-    # Remove duplicatas e valida que todos os IDs existem na busca atual.
+    # Remove IDs repetidos e confere se cada fonte indicada pelo LLM realmente
+    # existe no dicionário context desta pergunta. Isso evita exibir uma fonte
+    # que não foi recuperada pelo ChromaDB.
     sources = list(dict.fromkeys(result.fontes))
     if not result.resposta.strip() or not sources or not set(sources).issubset(context):
         return "Não encontrei essa informação nos documentos disponíveis.", [], [], query
