@@ -21,21 +21,32 @@ py -3.12 -m venv .venv
 
 Faça essa instalação uma vez por ambiente. Os comandos usam diretamente o Python da pasta `.venv`, sem precisar ativá-la.
 
-### 2. Configure a chave
+### 2. Configure a chave da OpenAI
+
+Na mesma pasta do projeto, execute:
 
 ```powershell
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
+Copy-Item .env.example .env
 notepad .env
 ```
 
-No arquivo aberto, preencha o valor depois de `OPENAI_API_KEY=` e salve. Mantenha a segunda linha para usar o modelo padrão.
+O primeiro comando cria o arquivo `.env` a partir do modelo. O segundo abre esse arquivo no Bloco de Notas.
+
+Dentro do `.env`, substitua `COLE_SUA_CHAVE_AQUI` pela sua chave real:
 
 ```dotenv
-OPENAI_API_KEY=sua_chave_aqui
+OPENAI_API_KEY=COLE_SUA_CHAVE_AQUI
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-O arquivo `.env` deve permanecer no seu computador. Ao compartilhar o projeto, inclua apenas o modelo de configuração [.env.example](.env.example).
+Exemplo de preenchimento:
+
+```dotenv
+OPENAI_API_KEY=sk-sua-chave-real
+OPENAI_MODEL=gpt-4o-mini
+```
+
+Salve o arquivo e reinicie o Streamlit. O arquivo `.env` é local e não deve ser enviado ao GitHub. O repositório contém somente [.env.example](.env.example), que não possui uma chave válida.
 
 ### 3. Inicie o chat
 
